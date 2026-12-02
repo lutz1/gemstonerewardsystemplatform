@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { useEffect, useState } from "react";
+import { useAuth } from "../../../../context/AuthContext";
 import { SellerProvider, useSeller } from "./SellerContext";
 import "./SellerDashboard.css";
 import SellerTopbar from "./components/SellerTopbar";
@@ -8,6 +10,7 @@ import SellerOrders from "./SellerOrders";
 import SellerPayouts from "./SellerPayouts";
 import SellerPromotions from "./SellerPromotions";
 import SellerSettings from "./SellerSettings";
+import { app, auth } from "../../../firebase";
 
 // One list drives the desktop sidebar and the mobile bottom bar.
 const sellerTabs = [
@@ -30,12 +33,37 @@ const quickActions = [
 ];
 
 function SellerDashboardContent() {
+  const { avatarUrl, username } = useAuth();
   const { counts, products, orders, payouts } = useSeller();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [openAddProduct, setOpenAddProduct] = useState(false);
+  const [profileName, setProfileName] = useState("");
   // Held here (not inside the pages) so edits survive switching tabs.
   const [promotions, setPromotions] = useState([]);
   const [settings, setSettings] = useState(initialSettings);
+
+  useEffect(() => {
+    let isMounted = true;
+    const getUserProfile = httpsCallable(
+      getFunctions(app, "asia-southeast1"),
+      "getUserProfile",
+    );
+
+    getUserProfile()
+      .then(({ data }) => {
+        if (!isMounted) return;
+        const name = data?.name
+          || [data?.firstName, data?.middleName, data?.lastName].filter(Boolean).join(" ");
+        setProfileName(name);
+      })
+      .catch((error) => {
+        console.error("Failed to load seller profile name:", error);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const badges = { inventory: counts.lowStock, orders: counts.newOrders };
 
@@ -84,7 +112,12 @@ function SellerDashboardContent() {
     pendingPayouts ? `₱${pendingPayouts.toLocaleString("en-PH")} in processing payouts` : "",
   ].filter(Boolean);
 
-  const sellerName = settings.account.displayName;
+  const sellerName = settings.account.displayName.trim()
+    || profileName
+    || auth.currentUser?.displayName
+    || username
+    || auth.currentUser?.email?.split("@")[0]
+    || "Seller";
   const firstName = sellerName.trim().split(/\s+/)[0];
   const initials = sellerName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
@@ -95,11 +128,12 @@ function SellerDashboardContent() {
   };
 
   return (
-    <div className="seller-dashboard">
+    <div className={`seller-dashboard${activeTab === "inventory" ? " is-inventory" : ""}`}>
       <SellerTopbar
         storeName={settings.store.name}
         sellerName={sellerName}
         initials={initials}
+        avatarUrl={avatarUrl}
         onProfileClick={() => goTo("settings")}
       />
 

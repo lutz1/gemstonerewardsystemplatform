@@ -4,15 +4,23 @@
 
 .pin-root {
   min-height: 100vh;
+  min-height: 100dvh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
   padding: 24px;
-  color: var(--on-surface);
+  padding:
+    calc(24px + env(safe-area-inset-top, 0px))
+    calc(24px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(24px + env(safe-area-inset-left, 0px));
+  color: #26392d;
   background:
-    linear-gradient(135deg, rgba(0, 168, 107, 0.14), transparent 42%),
-    var(--background);
+    radial-gradient(ellipse at 85% 12%, rgba(181, 215, 187, 0.4), transparent 36%),
+    radial-gradient(ellipse at 12% 90%, rgba(215, 234, 218, 0.75), transparent 42%),
+    #f4f8f4;
   font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -20,9 +28,9 @@
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.35;
+  opacity: 0.5;
   pointer-events: none;
-  background-image: radial-gradient(rgba(89, 222, 155, 0.12) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(76, 121, 84, 0.1) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
@@ -32,47 +40,73 @@
   height: 280px;
   border-radius: 50%;
   filter: blur(80px);
-  opacity: 0.18;
+  opacity: 0.26;
   pointer-events: none;
 }
 
 .pin-glow-one {
   top: -120px;
   right: -70px;
-  background: #59de9b;
+  background: #b7d9bd;
 }
 
 .pin-glow-two {
   bottom: -150px;
   left: -80px;
-  background: #e86c6e;
+  background: #d7e8d9;
 }
 
 .pin-panel {
   width: min(100%, 390px);
   position: relative;
   z-index: 1;
-  padding: 42px 32px 28px;
-  border: 1px solid rgba(198, 198, 198, 0.16);
-  border-radius: 8px;
-  background: rgba(14, 21, 16, 0.78);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  padding: 40px 32px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 24px 60px rgba(27, 61, 37, 0.16),
+    0 4px 14px rgba(27, 61, 37, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
   text-align: center;
   animation: pin-enter 0.55s ease both;
 }
 
-.pin-success {
-  padding: 12px 0 4px;
-  animation: pin-enter 0.4s ease both;
+.pin-success-screen {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  padding:
+    calc(24px + env(safe-area-inset-top, 0px))
+    calc(24px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(24px + env(safe-area-inset-left, 0px));
+  background:
+    radial-gradient(ellipse at 85% 12%, rgba(181, 215, 187, 0.4), transparent 36%),
+    radial-gradient(ellipse at 12% 90%, rgba(215, 234, 218, 0.75), transparent 42%),
+    #f4f8f4;
+  text-align: center;
+  animation: pin-success-screen-in 0.35s ease-out both;
+}
+
+.pin-success-screen h1 {
+  color: #203528;
+  font-size: clamp(28px, 6vw, 36px);
+  line-height: 1.2;
 }
 
 .pin-success-check {
   display: inline-flex;
-  width: 76px;
-  height: 76px;
-  margin-bottom: 8px;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 18px;
 }
 
 .pin-success-check svg {
@@ -80,8 +114,12 @@
   height: 100%;
 }
 
+.pin-success-screen .pin-copy {
+  margin-top: 12px;
+}
+
 .pin-success-circle {
-  stroke: var(--primary);
+  stroke: #669473;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 151;
@@ -90,7 +128,7 @@
 }
 
 .pin-success-tick {
-  stroke: var(--primary);
+  stroke: #669473;
   stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -111,34 +149,36 @@
   }
 }
 
-.pin-brand-mark {
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 16px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(89, 222, 155, 0.35);
-  border-radius: 50%;
-  color: var(--primary);
-  background: rgba(89, 222, 155, 0.1);
+.pin-header {
+  margin-bottom: 24px;
+  text-align: center;
 }
 
-.pin-brand-mark .material-symbols-outlined {
-  font-size: 24px;
+.pin-logo {
+  font-size: clamp(32px, 6vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  background: linear-gradient(135deg, #214b2f 0%, #315b3b 55%, #3f784c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.1));
 }
 
-.pin-eyebrow {
-  color: var(--primary);
+.pin-subtitle {
+  margin-top: 4px;
+  color: #267447;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.pin-panel h1 {
+.pin-panel h2 {
   margin-top: 10px;
-  color: var(--on-surface);
+  color: #203528;
   font-family: 'Ubuntu', sans-serif;
   font-size: 28px;
   line-height: 1.2;
@@ -147,7 +187,7 @@
 .pin-copy {
   max-width: 270px;
   margin: 10px auto 0;
-  color: var(--on-surface-variant);
+  color: #5c6e60;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -164,23 +204,27 @@
   width: 13px;
   height: 13px;
   display: block;
-  border: 1px solid var(--outline);
+  border: 1px solid #a9b9ac;
   border-radius: 50%;
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 
 .pin-dot.filled {
-  border-color: var(--primary);
-  background: var(--primary);
-  box-shadow: 0 0 12px rgba(89, 222, 155, 0.45);
+  border-color: #83aa89;
+  background: #bad9bf;
+  box-shadow: 0 0 10px rgba(112, 157, 119, 0.24);
   transform: scale(1.08);
 }
 
 .pin-error {
-  min-height: 18px;
   margin-bottom: 12px;
-  color: var(--error);
+  padding: 10px 12px;
+  border: 1px solid rgba(168, 74, 65, 0.18);
+  border-radius: 10px;
+  background: #fff3f1;
+  color: #9c3d35;
   font-size: 13px;
+  line-height: 1.45;
 }
 
 .pin-keypad {
@@ -192,10 +236,11 @@
 
 .pin-key {
   min-height: 58px;
-  border: 1px solid rgba(134, 148, 137, 0.22);
-  border-radius: 8px;
-  color: var(--on-surface);
-  background: rgba(37, 44, 39, 0.76);
+  border: 1px solid #d5e2d7;
+  border-radius: 12px;
+  color: #294532;
+  background: #fbfdfb;
+  box-shadow: 0 3px 8px rgba(27, 61, 37, 0.04);
   cursor: pointer;
   font-family: 'Ubuntu', sans-serif;
   font-size: 22px;
@@ -204,19 +249,28 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.pin-key:hover,
+.pin-key:not(:disabled):hover,
+.pin-key:focus-visible:not(:disabled) {
+  border-color: #83aa89;
+  background: #eef6ef;
+}
+
 .pin-key:focus-visible {
-  border-color: var(--primary);
-  background: rgba(0, 168, 107, 0.28);
-  outline: none;
+  outline: 2px solid #669473;
+  outline-offset: 2px;
 }
 
 .pin-key:active {
   transform: scale(0.95);
 }
 
+.pin-key:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .pin-key-action {
-  color: var(--on-surface-variant);
+  color: #738a78;
 }
 
 .pin-key-action .material-symbols-outlined {
@@ -236,29 +290,49 @@
   justify-content: center;
   gap: 10px;
   border: 0;
-  border-radius: 8px;
-  color: var(--on-primary);
-  background: var(--primary);
+  border-radius: 12px;
+  color: #24452c;
+  background: linear-gradient(135deg, #c8e1cc, #b3d5ba);
   cursor: pointer;
   font-size: 15px;
   font-weight: 700;
-  transition: filter 0.15s ease, opacity 0.15s ease;
+  box-shadow: 0 8px 18px rgba(74, 123, 83, 0.12);
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 }
 
 .pin-submit:hover:not(:disabled),
 .pin-submit:focus-visible:not(:disabled) {
-  filter: brightness(1.08);
-  outline: 2px solid rgba(89, 222, 155, 0.35);
+  background: linear-gradient(135deg, #b9d9bf, #a4cdaa);
+  box-shadow: 0 10px 22px rgba(74, 123, 83, 0.18);
+}
+
+.pin-submit:focus-visible:not(:disabled) {
+  outline: 2px solid #669473;
   outline-offset: 2px;
 }
 
 .pin-submit:disabled {
+  background: #e2eee4;
+  color: #819285;
   cursor: not-allowed;
-  opacity: 0.38;
+  opacity: 1;
+  box-shadow: none;
+}
+
+.pin-submit:disabled[aria-busy="true"] {
+  color: #4c7954;
+  cursor: wait;
 }
 
 .pin-submit .material-symbols-outlined {
   font-size: 20px;
+}
+
+.pin-spinner {
+  animation: pin-spin 0.85s linear infinite;
 }
 
 .pin-signout {
@@ -267,7 +341,7 @@
   align-items: center;
   gap: 7px;
   border: 0;
-  color: var(--on-surface-variant);
+  color: #58705d;
   background: transparent;
   cursor: pointer;
   font-size: 13px;
@@ -275,8 +349,18 @@
 
 .pin-signout:hover,
 .pin-signout:focus-visible {
-  color: var(--primary);
-  outline: none;
+  color: #315f3b;
+}
+
+.pin-signout:focus-visible {
+  outline: 2px solid #669473;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.pin-signout:disabled {
+  color: #87958a;
+  cursor: wait;
 }
 
 .pin-signout .material-symbols-outlined {
@@ -294,9 +378,52 @@
   }
 }
 
+@keyframes pin-success-screen-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-panel,
+  .pin-success-screen,
+  .pin-spinner {
+    animation: none;
+  }
+
+  .pin-success-circle,
+  .pin-success-tick {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
 @media (max-width: 420px) {
   .pin-root {
     padding: 14px;
+    padding:
+      calc(14px + env(safe-area-inset-top, 0px))
+      calc(14px + env(safe-area-inset-right, 0px))
+      calc(14px + env(safe-area-inset-bottom, 0px))
+      calc(14px + env(safe-area-inset-left, 0px));
+  }
+
+  .pin-success-screen {
+    padding: 14px;
+    padding:
+      calc(14px + env(safe-area-inset-top, 0px))
+      calc(14px + env(safe-area-inset-right, 0px))
+      calc(14px + env(safe-area-inset-bottom, 0px))
+      calc(14px + env(safe-area-inset-left, 0px));
   }
 
   .pin-panel {

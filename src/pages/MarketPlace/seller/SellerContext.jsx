@@ -71,12 +71,20 @@ export function SellerProvider({ children }) {
       const payload = { ...p, images: imageUrls };
       const { data } = await httpsCallable(sellerFunctions, "submitSellerProduct")(payload);
       if (data?.product) {
+        const savedProduct = {
+          ...p,
+          ...data.product,
+          variants: Array.isArray(data.product.variants) && data.product.variants.length
+            ? data.product.variants
+            : p.variants,
+        };
         setProducts((list) => {
-          const next = list.some((x) => x.id === data.product.id)
-            ? list.map((x) => (x.id === data.product.id ? data.product : x))
-            : [data.product, ...list];
+          const next = list.some((x) => x.id === savedProduct.id)
+            ? list.map((x) => (x.id === savedProduct.id ? savedProduct : x))
+            : [savedProduct, ...list];
           return next;
         });
+        return savedProduct;
       }
       return data?.product || p;
     } catch (error) {
@@ -84,6 +92,26 @@ export function SellerProvider({ children }) {
       notify(error?.message || "Could not save product.");
       throw error;
     }
+  };
+
+  const setProductVisibility = async (id, status) => {
+    if (!["active", "inactive"].includes(status)) {
+      throw new Error("Choose Active or Inactive visibility.");
+    }
+    const target = products.find((product) => product.id === id);
+    if (!target || target.approvalStatus !== "approved") {
+      throw new Error("Only approved products can change marketplace visibility.");
+    }
+    const { data } = await httpsCallable(sellerFunctions, "updateSellerProductVisibility")({
+      productId: id,
+      status,
+    });
+    if (data?.success !== true || data.status !== status) {
+      throw new Error("Marketplace visibility could not be updated.");
+    }
+    setProducts((list) =>
+      list.map((product) => (product.id === id ? { ...product, status } : product))
+    );
   };
 
   const removeProduct = async (id) => {
@@ -143,7 +171,7 @@ export function SellerProvider({ children }) {
 
   return (
     <SellerContext.Provider
-      value={{ products, orders, payouts, payoutMethods, counts, notify, saveProduct, removeProduct, adjustStock, setOrderStatus, requestPayout }}
+      value={{ products, orders, payouts, payoutMethods, counts, notify, saveProduct, setProductVisibility, removeProduct, adjustStock, setOrderStatus, requestPayout }}
     >
       <div className="sl-root">
         {children}

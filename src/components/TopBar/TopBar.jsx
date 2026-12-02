@@ -192,16 +192,16 @@ export default function TopBar({
               </Link>
             )}
             {!isAdminTopBar && (
-              <a
+              <Link
                 className="tb-header-action"
-                href="mailto:support@gemstonecode.com"
+                to="/customer-service"
                 aria-label="Contact customer service"
                 title="Contact customer service"
               >
                 <span className="material-symbols-outlined" aria-hidden="true">
                   support_agent
                 </span>
-              </a>
+              </Link>
             )}
             <button
               className="tb-notif-btn"

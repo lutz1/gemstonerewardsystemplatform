@@ -55,8 +55,48 @@ function parseText(...values) {
   return "";
 }
 
+function parseVolumeMl(value) {
+  const numericValue = typeof value === "number" ? value : Number(value);
+  if (Number.isFinite(numericValue) && numericValue > 0) return numericValue;
+  if (typeof value !== "string") return null;
+  const match = value.match(/(\d+(?:\.\d+)?)/);
+  const parsedValue = match ? Number(match[1]) : null;
+  return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : null;
+}
+
+function getProductVariants(product) {
+  const savedVariants = Array.isArray(product.variants) ? product.variants : [];
+  if (savedVariants.some((variant) => typeof variant?.value === "string")) {
+    const size = savedVariants.find((variant) => variant?.name === "Size")?.value
+      || parseText(product.size, product.volume, product.weight);
+    const color = savedVariants.find((variant) => variant?.name === "Color")?.value
+      || parseText(product.color);
+    const volumeText = savedVariants.find((variant) => variant?.name === "Volume")?.value;
+    const volumeMl = parseVolumeMl(volumeText) ?? parseVolumeMl(product.volumeMl);
+    return size || color || volumeMl
+      ? [{ name: "Standard", size, color, volumeMl }]
+      : [];
+  }
+  const variants = savedVariants
+    .filter((variant) => variant && typeof variant.name === "string" && variant.name.trim())
+    .map((variant) => ({
+      name: variant.name.trim(),
+      size: parseText(variant.size),
+      color: parseText(variant.color),
+      volumeMl: parseVolumeMl(variant.volumeMl),
+    }));
+  if (variants.length) return variants;
+
+  const size = parseText(product.size, product.volume, product.weight);
+  const color = parseText(product.color);
+  const volumeMl = parseVolumeMl(product.volumeMl);
+  return size || color || volumeMl
+    ? [{ name: "Standard", size, color, volumeMl }]
+    : [];
+}
+
 // Converts a seller listing into the shape used by the marketplace UI.
-// Optional fields (stock, brand, size, description, ...) are only filled in
+// Optional fields (stock, brand, size, color, volume, description, ...) are only filled in
 // when the seller listing actually has them.
 export function normalizeMarketplaceProduct(product) {
   const price = Number(product?.price);
@@ -66,6 +106,10 @@ export function normalizeMarketplaceProduct(product) {
   const images = Array.isArray(product.images)
     ? product.images.filter((image) => typeof image === "string" && image)
     : [];
+  const variants = getProductVariants(product);
+  const size = variants.find((variant) => variant.size)?.size || "";
+  const color = variants.find((variant) => variant.color)?.color || "";
+  const volumeMl = variants.find((variant) => variant.volumeMl !== null)?.volumeMl ?? null;
 
   return {
     id: String(product.id),
@@ -76,7 +120,10 @@ export function normalizeMarketplaceProduct(product) {
     images,
     description: parseText(product.description),
     brand: parseText(product.brand),
-    size: parseText(product.size, product.volume, product.weight),
+    size,
+    color,
+    variants,
+    volumeMl,
     stock:
       parseCount(product.stock) ??
       parseCount(product.quantity) ??

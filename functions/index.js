@@ -1,5 +1,6 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
@@ -9,6 +10,7 @@ const { getStorage } = require('firebase-admin/storage');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const crypto = require('crypto');
+const nodemailer = require('nodemailer');
 
 initializeApp();
 
@@ -22,6 +24,8 @@ const DAILY_REWARD_HOUR = 0;
 const DAILY_REWARD_MINUTE = 0;
 const PAYMONGO_SECRET_KEY = defineSecret('PAYMONGO_SECRET_KEY');
 const PAYMONGO_WEBHOOK_SECRET = defineSecret('PAYMONGO_WEBHOOK_SECRET');
+const CUSTOMER_SERVICE_GMAIL_APP_PASSWORD = defineSecret('CUSTOMER_SERVICE_GMAIL_APP_PASSWORD');
+const CUSTOMER_SERVICE_EMAIL = 'gems021072@gmail.com';
 const DEPOSIT_MINIMUM_CENTAVOS = 100;
 const PUMP_VALUE_PIN_SALT = 'f49bff74a5d5958f89fa6153324495b8';
 const PUMP_VALUE_PIN_HASH = '50f15c945d236dc3c96c4dea72c00585f17218737bcd0e457ed7a28ef0630e185817685868e6362010380111e52eb76f23ab6655fe7ca258f1bbada374a023b0';
@@ -30,6 +34,15 @@ const GEM_VALUE_EARNING_TYPES = [
   'daily_hierarchy_distribution_reward',
   'membership_activation_reward',
   'purchase_distribution',
+];
+const CUSTOMER_SERVICE_CONCERNS = [
+  'Account access',
+  'Payments and wallet',
+  'Gem points and transactions',
+  'Referrals and commissions',
+  'Marketplace orders',
+  'Technical issue',
+  'Other',
 ];
 
 function getGemValueSnapshot(totalAccumulatedGems, totalGemBurn = 0, totalGemPump = 0) {
@@ -186,8 +199,64 @@ exports.healthCheck = onRequest({ region: 'asia-southeast1' }, (_request, respon
   response.status(200).json({ status: 'ok' });
 });
 
+const MAX_SELLER_PRODUCT_VARIANTS = 20;
+
+function parseSellerProductVolume(value) {
+  const numericValue = typeof value === 'number' ? value : Number(value);
+  if (Number.isFinite(numericValue) && numericValue > 0) return numericValue;
+  if (typeof value !== 'string') return null;
+  const match = value.match(/(\d+(?:\.\d+)?)/);
+  const parsedValue = match ? Number(match[1]) : null;
+  return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : null;
+}
+
+function normalizeSellerProductVariants(record) {
+  const rawVariants = record.variants;
+  const legacyVariantNames = { size: 'Size', color: 'Color', volume: 'Volume', volumeml: 'Volume' };
+  const isLegacyVariantMap = rawVariants
+    && typeof rawVariants === 'object'
+    && !Array.isArray(rawVariants)
+    && Object.keys(rawVariants).length > 0
+    && Object.keys(rawVariants).every((key) => Object.hasOwn(legacyVariantNames, key.toLowerCase()));
+  const savedVariants = Array.isArray(rawVariants)
+    ? rawVariants
+    : isLegacyVariantMap
+      ? Object.entries(rawVariants).map(([key, value]) => ({ name: legacyVariantNames[key.toLowerCase()], value }))
+      : rawVariants && typeof rawVariants === 'object'
+        ? (typeof rawVariants.name === 'string' || typeof rawVariants.variantName === 'string'
+          ? [rawVariants]
+          : Object.values(rawVariants).filter((variant) => variant && typeof variant === 'object'))
+        : [];
+  if (savedVariants.some((variant) => typeof variant?.value === 'string')) {
+    const size = savedVariants.find((variant) => variant?.name === 'Size')?.value || record.size || '';
+    const color = savedVariants.find((variant) => variant?.name === 'Color')?.value || record.color || '';
+    const volumeText = savedVariants.find((variant) => variant?.name === 'Volume')?.value;
+    const volumeMl = parseSellerProductVolume(volumeText) ?? parseSellerProductVolume(record.volumeMl);
+    return size || color || volumeMl
+      ? [{ name: 'Standard', size, color, volumeMl }]
+      : [];
+  }
+  const normalizedVariants = savedVariants
+    .filter((variant) => variant
+      && (typeof variant.name === 'string' || typeof variant.variantName === 'string')
+      && (variant.name || variant.variantName).trim())
+    .slice(0, MAX_SELLER_PRODUCT_VARIANTS)
+    .map((variant) => ({
+      name: (variant.name || variant.variantName).trim().slice(0, 80),
+      size: typeof variant.size === 'string' ? variant.size.trim().slice(0, 120) : '',
+      color: typeof variant.color === 'string' ? variant.color.trim().slice(0, 120) : '',
+      volumeMl: parseSellerProductVolume(variant.volumeMl ?? variant.volumeML),
+    }));
+  if (normalizedVariants.length) return normalizedVariants;
+
+  const size = typeof record.size === 'string' ? record.size : '';
+  const color = typeof record.color === 'string' ? record.color : '';
+  const volumeMl = parseSellerProductVolume(record.volumeMl);
+  return size || color || volumeMl ? [{ name: 'Standard', size, color, volumeMl }] : [];
+}
+
 function serializeSellerProduct(document) {
-  const record = document.data();
+  const record = document.data() || {};
   const submittedAt = record.submittedAt?.toDate?.();
   const reviewedAt = record.reviewedAt?.toDate?.();
   const updatedAt = record.updatedAt?.toDate?.();
@@ -200,6 +269,10 @@ function serializeSellerProduct(document) {
     name: typeof record.name === 'string' ? record.name : '',
     category: typeof record.category === 'string' ? record.category : '',
     description: typeof record.description === 'string' ? record.description : '',
+    variants: normalizeSellerProductVariants(record),
+    size: typeof record.size === 'string' ? record.size : '',
+    color: typeof record.color === 'string' ? record.color : '',
+    volumeMl: parseSellerProductVolume(record.volumeMl ?? record.volumeML),
     basePrice: Number(record.basePrice || 0),
     price: Number(record.price || 0),
     stock: Number(record.stock || 0),
@@ -235,6 +308,57 @@ exports.submitSellerProduct = onCall({ region: 'asia-southeast1' }, async (reque
   const basePrice = Number(data.basePrice);
   const price = Number(data.price);
   const stock = Number(data.stock);
+  const hasLegacyVolume = data.volumeMl !== '' && data.volumeMl !== undefined && data.volumeMl !== null;
+  const legacyVolumeMl = hasLegacyVolume ? Number(data.volumeMl) : null;
+  if (hasLegacyVolume && (!Number.isFinite(legacyVolumeMl) || legacyVolumeMl <= 0)) {
+    throw new HttpsError('invalid-argument', 'Volume must be greater than 0 mL.');
+  }
+  let submittedVariants;
+  if (data.variants === undefined) {
+    const size = typeof data.size === 'string' ? data.size.trim() : '';
+    const color = typeof data.color === 'string' ? data.color.trim() : '';
+    submittedVariants = size || color || legacyVolumeMl
+      ? [{ name: 'Standard', size, color, volumeMl: legacyVolumeMl }]
+      : [];
+  } else if (!Array.isArray(data.variants)) {
+    throw new HttpsError('invalid-argument', 'Product variants must be a list.');
+  } else if (data.variants.some((variant) => typeof variant?.value === 'string')) {
+    const size = data.variants.find((variant) => variant?.name === 'Size')?.value || data.size || '';
+    const color = data.variants.find((variant) => variant?.name === 'Color')?.value || data.color || '';
+    const volumeText = data.variants.find((variant) => variant?.name === 'Volume')?.value;
+    const volumeMl = parseSellerProductVolume(volumeText) ?? legacyVolumeMl;
+    submittedVariants = size || color || volumeMl
+      ? [{ name: 'Standard', size, color, volumeMl }]
+      : [];
+  } else {
+    submittedVariants = data.variants;
+  }
+  if (submittedVariants.length > MAX_SELLER_PRODUCT_VARIANTS) {
+    throw new HttpsError('invalid-argument', `A product can have up to ${MAX_SELLER_PRODUCT_VARIANTS} variants.`);
+  }
+  const variants = submittedVariants.map((variant) => {
+    if (!variant || typeof variant.name !== 'string' || !variant.name.trim() || variant.name.trim().length > 80) {
+      throw new HttpsError('invalid-argument', 'Variant names must be between 1 and 80 characters.');
+    }
+    if ((variant.size !== undefined && typeof variant.size !== 'string')
+      || (variant.color !== undefined && typeof variant.color !== 'string')) {
+      throw new HttpsError('invalid-argument', 'Variant size and color must be text.');
+    }
+    const size = typeof variant.size === 'string' ? variant.size.trim() : '';
+    const color = typeof variant.color === 'string' ? variant.color.trim() : '';
+    if (size.length > 120 || color.length > 120) {
+      throw new HttpsError('invalid-argument', 'Variant size and color must be 120 characters or fewer.');
+    }
+    const volumeMl = parseSellerProductVolume(variant.volumeMl);
+    if (variant.volumeMl !== undefined && variant.volumeMl !== null && variant.volumeMl !== ''
+      && volumeMl === null) {
+      throw new HttpsError('invalid-argument', 'Enter a valid product volume.');
+    }
+    return { name: variant.name.trim(), size, color, volumeMl };
+  });
+  const size = variants.find((variant) => variant.size)?.size || '';
+  const color = variants.find((variant) => variant.color)?.color || '';
+  const volumeMl = variants.find((variant) => variant.volumeMl !== null)?.volumeMl ?? null;
   if (!Number.isFinite(basePrice) || basePrice <= 0
     || !Number.isFinite(price) || price <= 0) {
     throw new HttpsError('invalid-argument', 'Enter a valid product price.');
@@ -258,7 +382,7 @@ exports.submitSellerProduct = onCall({ region: 'asia-southeast1' }, async (reque
     throw new HttpsError('permission-denied', 'This product belongs to another seller.');
   }
 
-  const nextStatus = 'active';
+  const nextStatus = existing.exists && existing.data()?.status === 'inactive' ? 'inactive' : 'active';
   const nextApprovalStatus = 'pending';
   const sellerName = typeof userData.name === 'string' && userData.name.trim()
     ? userData.name.trim()
@@ -273,6 +397,10 @@ exports.submitSellerProduct = onCall({ region: 'asia-southeast1' }, async (reque
     name,
     category: typeof data.category === 'string' ? data.category.trim().slice(0, 80) : '',
     description: typeof data.description === 'string' ? data.description.trim().slice(0, 2000) : '',
+    variants,
+    size,
+    color,
+    volumeMl,
     basePrice,
     price,
     stock,
@@ -379,7 +507,9 @@ exports.reviewSellerProduct = onCall({ region: 'asia-southeast1' }, async (reque
 
   await productRef.update({
     approvalStatus,
-    status: approvalStatus === 'approved' ? 'active' : 'rejected',
+    status: approvalStatus === 'approved'
+      ? (snapshot.data()?.status === 'inactive' ? 'inactive' : 'active')
+      : 'rejected',
     rejectionReason: approvalStatus === 'rejected' ? rejectionReason : '',
     reviewedAt: FieldValue.serverTimestamp(),
     reviewedBy: request.auth.uid,
@@ -403,6 +533,32 @@ exports.updateSellerProductStock = onCall({ region: 'asia-southeast1' }, async (
   }
   await productRef.update({ stock, updatedAt: FieldValue.serverTimestamp() });
   return { success: true };
+});
+
+exports.updateSellerProductVisibility = onCall({ region: 'asia-southeast1' }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Authentication is required.');
+  }
+  const productId = requireNonEmptyString(request.data?.productId, 'Product ID');
+  if (productId.length > 128 || productId.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Product ID is invalid.');
+  }
+  const status = request.data?.status;
+  if (!['active', 'inactive'].includes(status)) {
+    throw new HttpsError('invalid-argument', 'Choose Active or Inactive visibility.');
+  }
+  const productRef = db().collection('sellerProducts').doc(productId);
+  await db().runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(productRef);
+    if (!snapshot.exists || snapshot.data()?.sellerId !== request.auth.uid) {
+      throw new HttpsError('permission-denied', 'This product cannot be updated.');
+    }
+    if (snapshot.data()?.approvalStatus !== 'approved') {
+      throw new HttpsError('failed-precondition', 'Only approved products can change marketplace visibility.');
+    }
+    transaction.update(productRef, { status, updatedAt: FieldValue.serverTimestamp() });
+  });
+  return { success: true, status };
 });
 
 exports.deleteSellerProduct = onCall({ region: 'asia-southeast1' }, async (request) => {
@@ -3213,6 +3369,97 @@ exports.getUserNotifications = onCall({ region: 'asia-southeast1' }, async (requ
   });
 
   return { notifications };
+});
+
+exports.submitCustomerServiceTicket = onCall({ region: 'asia-southeast1' }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Sign in to submit a customer service ticket.');
+  }
+
+  const concernType = requireNonEmptyString(request.data?.concernType, 'Concern type');
+  if (!CUSTOMER_SERVICE_CONCERNS.includes(concernType)) {
+    throw new HttpsError('invalid-argument', 'Choose a supported concern type.');
+  }
+
+  const description = requireNonEmptyString(request.data?.description, 'Description');
+  if (description.length > 2000) {
+    throw new HttpsError('invalid-argument', 'Description must be 2,000 characters or fewer.');
+  }
+
+  const ticketRef = db().collection('customerServiceTickets').doc();
+  await ticketRef.create({
+    userId: request.auth.uid,
+    requesterEmail: request.auth.token.email || null,
+    concernType,
+    description,
+    status: 'open',
+    emailStatus: 'pending',
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  logger.info('Customer service ticket submitted', {
+    ticketId: ticketRef.id,
+    userId: request.auth.uid,
+  });
+
+  return { ticketId: ticketRef.id };
+});
+
+exports.emailCustomerServiceTicket = onDocumentCreated({
+  document: 'customerServiceTickets/{ticketId}',
+  database: 'default',
+  region: 'asia-southeast1',
+  retry: true,
+  secrets: [CUSTOMER_SERVICE_GMAIL_APP_PASSWORD],
+}, async (event) => {
+  const ticketSnapshot = event.data;
+  if (!ticketSnapshot) return;
+
+  const ticket = ticketSnapshot.data() || {};
+  if (ticket.emailStatus !== 'pending') return;
+
+  const mailer = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: CUSTOMER_SERVICE_EMAIL,
+      pass: CUSTOMER_SERVICE_GMAIL_APP_PASSWORD.value(),
+    },
+  });
+  const replyTo = typeof ticket.requesterEmail === 'string'
+    && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ticket.requesterEmail)
+    ? ticket.requesterEmail
+    : undefined;
+
+  await mailer.sendMail({
+    from: {
+      name: 'Gemstone Customer Service',
+      address: CUSTOMER_SERVICE_EMAIL,
+    },
+    to: CUSTOMER_SERVICE_EMAIL,
+    ...(replyTo ? { replyTo } : {}),
+    subject: `[Customer Service Ticket ${event.params.ticketId}] ${ticket.concernType}`,
+    text: [
+      'A new customer service ticket has been submitted.',
+      '',
+      `Ticket reference: ${event.params.ticketId}`,
+      `Concern type: ${ticket.concernType}`,
+      `User ID: ${ticket.userId}`,
+      `Reply to: ${replyTo || 'No email available'}`,
+      '',
+      'Description:',
+      ticket.description,
+    ].join('\n'),
+  });
+
+  await ticketSnapshot.ref.update({
+    emailStatus: 'sent',
+    emailSentAt: FieldValue.serverTimestamp(),
+  });
+
+  logger.info('Customer service ticket email sent', {
+    ticketId: event.params.ticketId,
+  });
 });
 
 exports.getUserMessages = onCall({ region: 'asia-southeast1' }, async (request) => {

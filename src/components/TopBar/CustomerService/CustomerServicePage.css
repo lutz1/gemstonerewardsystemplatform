@@ -1,0 +1,375 @@
+.customer-service-root {
+  --primary: #3f784c;
+  --primary-container: #315b3b;
+  --on-surface: #2b3029;
+  --on-surface-variant: #687064;
+  --cs-green: #3f784c;
+  --cs-green-dark: #315b3b;
+  --cs-green-soft: #bad9bf;
+  --cs-text: #2b3029;
+  --cs-muted: #687064;
+  min-height: 100vh;
+  min-height: 100svh;
+  position: relative;
+  background: #f2f2eb;
+  color: var(--cs-text);
+  font-family: "Ubuntu", sans-serif;
+}
+
+.customer-service-root .tb-topbar {
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom-color: #8b6541;
+  background: rgba(248, 248, 243, 0.94);
+  box-shadow: 0 2px 12px rgba(45, 54, 41, 0.055);
+}
+
+.customer-service-root .tb-header-action,
+.customer-service-root .tb-notif-btn {
+  color: var(--cs-green);
+}
+
+.customer-service-root .bn-bar {
+  background: rgba(248, 248, 243, 0.96);
+  background-image: none;
+  border-top-color: #8b6541;
+  box-shadow: 0 -3px 18px rgba(45, 54, 41, 0.07);
+}
+
+.customer-service-root .bn-item {
+  color: var(--cs-muted);
+}
+
+.customer-service-root .bn-item.active {
+  color: var(--cs-green);
+}
+
+.customer-service-content {
+  width: min(100%, 840px);
+  margin: 0 auto;
+  padding:
+    calc(108px + env(safe-area-inset-top, 0px))
+    24px
+    calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.customer-service-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 28px;
+  color: #58705d;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.customer-service-back:hover {
+  color: #315f3b;
+}
+
+.customer-service-back:focus-visible {
+  outline: 2px solid #669473;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.customer-service-back .material-symbols-outlined {
+  font-size: 19px;
+}
+
+.customer-service-page-header {
+  margin-bottom: 24px;
+}
+
+.customer-service-eyebrow {
+  color: #66856b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.customer-service-page-header h1 {
+  margin-top: 6px;
+  color: #203528;
+  font-size: clamp(30px, 5vw, 40px);
+  line-height: 1.15;
+}
+
+.customer-service-page-header > p:last-child {
+  margin-top: 10px;
+  color: var(--cs-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.customer-service-card {
+  padding: clamp(24px, 5vw, 36px);
+  border: 1px solid #e0e9e1;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow:
+    0 20px 48px rgba(27, 61, 37, 0.1),
+    0 4px 14px rgba(27, 61, 37, 0.045);
+}
+
+.customer-service-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.customer-service-card-icon,
+.customer-service-success-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d5e5d7;
+  border-radius: 14px;
+  background: #edf5ee;
+  color: #4c7954;
+  font-size: 25px;
+}
+
+.customer-service-card-header h2,
+.customer-service-success h2 {
+  color: #263b2b;
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.customer-service-card-header p {
+  margin-top: 5px;
+  color: var(--cs-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.customer-service-form {
+  display: grid;
+  gap: 22px;
+}
+
+.customer-service-field {
+  display: grid;
+  gap: 9px;
+}
+
+.customer-service-field label {
+  color: #405748;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.customer-service-field select,
+.customer-service-field textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d5e2d7;
+  border-radius: 12px;
+  outline: none;
+  background: #fbfdfb;
+  color: #26392d;
+  font: inherit;
+  font-size: 15px;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+.customer-service-field select {
+  min-height: 52px;
+  padding: 0 14px;
+}
+
+.customer-service-field textarea {
+  min-height: 160px;
+  padding: 14px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.customer-service-field select:focus,
+.customer-service-field textarea:focus {
+  border-color: #83aa89;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(112, 157, 119, 0.15);
+}
+
+.customer-service-field select:disabled,
+.customer-service-field textarea:disabled {
+  background: #f1f5f1;
+  color: #687064;
+  cursor: wait;
+}
+
+.customer-service-field textarea::placeholder {
+  color: #87958a;
+}
+
+.customer-service-field-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #738174;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.customer-service-error {
+  padding: 12px 14px;
+  border: 1px solid rgba(168, 74, 65, 0.18);
+  border-radius: 10px;
+  background: #fff3f1;
+  color: #9c3d35;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.customer-service-submit,
+.customer-service-secondary-button {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #c8e1cc, #b3d5ba);
+  color: #24452c;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(74, 123, 83, 0.12);
+  transition:
+    background 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+}
+
+.customer-service-submit:hover:not(:disabled),
+.customer-service-secondary-button:hover {
+  background: linear-gradient(135deg, #b9d9bf, #a4cdaa);
+  box-shadow: 0 10px 22px rgba(74, 123, 83, 0.18);
+}
+
+.customer-service-submit:active:not(:disabled),
+.customer-service-secondary-button:active {
+  transform: translateY(1px);
+}
+
+.customer-service-submit:focus-visible,
+.customer-service-secondary-button:focus-visible {
+  outline: 2px solid #669473;
+  outline-offset: 3px;
+}
+
+.customer-service-submit:disabled {
+  background: #e2eee4;
+  color: #819285;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.customer-service-submit[aria-busy="true"] {
+  color: #4c7954;
+  cursor: wait;
+}
+
+.customer-service-spinner {
+  animation: customer-service-spin 0.85s linear infinite;
+}
+
+.customer-service-success {
+  text-align: center;
+}
+
+.customer-service-success-icon {
+  margin: 0 auto 18px;
+  font-size: 30px;
+}
+
+.customer-service-success h2 {
+  margin-top: 8px;
+  font-size: clamp(22px, 4vw, 28px);
+}
+
+.customer-service-success-copy {
+  max-width: 500px;
+  margin: 10px auto 0;
+  color: var(--cs-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.customer-service-ticket-reference {
+  display: grid;
+  gap: 6px;
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid #e0e9e1;
+  border-radius: 12px;
+  background: #f6faf6;
+}
+
+.customer-service-ticket-reference span {
+  color: var(--cs-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.customer-service-ticket-reference strong {
+  color: #315f3b;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.customer-service-secondary-button {
+  background: #edf5ee;
+  box-shadow: none;
+}
+
+@keyframes customer-service-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .customer-service-content {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .customer-service-back {
+    margin-bottom: 22px;
+  }
+
+  .customer-service-card {
+    border-radius: 16px;
+  }
+
+  .customer-service-card-header {
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .customer-service-card-header h2 {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-service-spinner {
+    animation: none;
+  }
+}

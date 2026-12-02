@@ -763,9 +763,14 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(4, 8, 5, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  padding:
+    calc(24px + env(safe-area-inset-top, 0px))
+    calc(24px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(24px + env(safe-area-inset-left, 0px));
+  background: rgba(21, 39, 26, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .lp-privacy-modal {
@@ -773,11 +778,25 @@
   flex-direction: column;
   width: min(100%, 900px);
   max-height: min(900px, calc(100vh - 48px));
+  max-height: min(
+    900px,
+    calc(
+      100vh - 48px - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    )
+  );
+  max-height: min(
+    900px,
+    calc(
+      100dvh - 48px - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    )
+  );
   overflow: hidden;
-  border: 1px solid rgba(198, 198, 198, 0.22);
-  border-radius: 8px;
-  background: #101811;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  border: 1px solid #e0e9e1;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 80px rgba(20, 50, 27, 0.28);
 }
 
 .lp-privacy-modal-header {
@@ -786,11 +805,12 @@
   justify-content: space-between;
   gap: 20px;
   padding: 20px 24px;
-  border-bottom: 1px solid rgba(198, 198, 198, 0.16);
+  border-bottom: 1px solid #e4eee5;
+  background: #fbfdfb;
 }
 
 .lp-privacy-modal-eyebrow {
-  color: #59de9b;
+  color: #66856b;
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
   letter-spacing: 0.08em;
@@ -799,7 +819,7 @@
 
 .lp-privacy-modal-header h2 {
   margin-top: 4px;
-  color: #ffffff;
+  color: #23392a;
   font-size: 22px;
 }
 
@@ -810,21 +830,28 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 1px solid rgba(198, 198, 198, 0.2);
-  border-radius: 6px;
-  background: transparent;
-  color: #bccabe;
+  border: 1px solid #d5e2d7;
+  border-radius: 10px;
+  background: #f1f7f2;
+  color: #49654e;
   cursor: pointer;
 }
 
 .lp-privacy-close:hover {
-  border-color: #59de9b;
-  color: #59de9b;
+  border-color: #adc8b2;
+  background: #e6f0e7;
+  color: #315f3b;
+}
+
+.lp-privacy-close:focus-visible {
+  outline: 2px solid #669473;
+  outline-offset: 3px;
 }
 
 .lp-privacy-modal-content {
   overflow-y: auto;
   padding: 0 24px 24px;
+  background: #ffffff;
 }
 
 .lp-privacy-modal-content .privacy-document {
@@ -835,12 +862,35 @@
   box-shadow: none;
 }
 
+.lp-privacy-modal-content .privacy-document .privacy-eyebrow,
+.lp-privacy-modal-content .privacy-document .privacy-updated {
+  color: #66856b;
+}
+
+.lp-privacy-modal-content .privacy-document h2 {
+  color: #2b4932;
+}
+
+.lp-privacy-modal-content .privacy-document p,
+.lp-privacy-modal-content .privacy-document li {
+  color: #526455;
+}
+
 .lp-privacy-modal-content .privacy-document h1 {
   display: none;
 }
 
 @media (max-width: 600px) {
   .lp-terms-modal-backdrop {
+    padding: 12px;
+    padding:
+      calc(12px + env(safe-area-inset-top, 0px))
+      calc(12px + env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      calc(12px + env(safe-area-inset-left, 0px));
+  }
+
+  .lp-privacy-modal-backdrop {
     padding: 12px;
     padding:
       calc(12px + env(safe-area-inset-top, 0px))
@@ -871,5 +921,13 @@
 
   .lp-privacy-modal {
     max-height: calc(100vh - 24px);
+    max-height: calc(
+      100vh - 24px - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    );
+    max-height: calc(
+      100dvh - 24px - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    );
   }
 }

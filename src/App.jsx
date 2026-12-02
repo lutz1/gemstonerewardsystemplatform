@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import ComingSoonPage from "./components/ComingSoonPage";
+import CustomerServicePage from "./components/TopBar/CustomerService/CustomerServicePage";
 import LoadingScreen from "./components/LoadingScreen/LoadingScreen";
 import PinVerification from "./components/PinVerification/PinVerification";
 import PushNotificationPrompt from "./components/PushNotificationPrompt/PushNotificationPrompt";
@@ -122,6 +123,7 @@ export default function App() {
             element={<ProtectedRoute allowedRoles={["member", "leader", "ceo", "admin"]} />}
           >
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/customer-service" element={<CustomerServicePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/direct-referrals" element={<DirectReferralsPage />} />

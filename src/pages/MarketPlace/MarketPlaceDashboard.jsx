@@ -912,11 +912,20 @@ export default function MarketPlaceDashboard() {
     else if (product.stock !== null && product.stock <= 5) stockText = `Only ${product.stock} left`;
     else if (product.stock !== null) stockText = `${product.stock} available`;
     const specifications = [
-      { label: "Category", value: category.label },
-      product.brand && { label: "Brand", value: product.brand },
-      product.size && { label: "Size", value: product.size },
-      product.stock !== null && { label: "Stock", value: String(product.stock) },
-      product.shipsFrom && { label: "Ships from", value: product.shipsFrom },
+      { key: "category", label: "Category", value: category.label },
+      product.brand && { key: "brand", label: "Brand", value: product.brand },
+      ...product.variants.flatMap((variant, index) => [
+        { key: `variant-${index}-name`, label: "Variant Name", value: variant.name },
+        variant.size && { key: `variant-${index}-size`, label: "Size", value: variant.size },
+        variant.color && { key: `variant-${index}-color`, label: "Color", value: variant.color },
+        variant.volumeMl !== null && {
+          key: `variant-${index}-volume`,
+          label: "Volume",
+          value: `${variant.volumeMl} mL`,
+        },
+      ]),
+      product.stock !== null && { key: "stock", label: "Stock", value: String(product.stock) },
+      product.shipsFrom && { key: "ships-from", label: "Ships from", value: product.shipsFrom },
     ].filter(Boolean);
 
     return (
@@ -1032,7 +1041,7 @@ export default function MarketPlaceDashboard() {
             <h3 className="marketplace-detail-heading">Product details</h3>
             <dl className="marketplace-detail-specs">
               {specifications.map((spec) => (
-                <div key={spec.label}>
+                <div key={spec.key}>
                   <dt>{spec.label}</dt>
                   <dd>{spec.value}</dd>
                 </div>
